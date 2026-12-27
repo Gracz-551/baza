@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Terminal Bazy</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0; background: #0a0f0d; color: #00ff66;
+    font-family: 'Courier New', monospace; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; height: 100vh; overflow: hidden;
+  }
+  #header {
+    font-size: 14px; letter-spacing: 3px; margin-bottom: 15px; opacity: 0.8;
+    text-align: center; cursor: pointer;
+  }
+  #screen {
+    width: 85%; max-width: 340px; height: 70px; border: 2px solid #00ff66;
+    background: #05140b; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; letter-spacing: 8px; margin-bottom: 25px; border-radius: 6px;
+    box-shadow: 0 0 15px rgba(0, 255, 102, 0.2); transition: all 0.2s;
+  }
+  #screen.granted { border-color: #00ff66; background: #003314; color: #ffffff; letter-spacing: 2px; font-size: 20px; font-weight: bold; }
+  #screen.denied { border-color: #ff2a2a; background: #330505; color: #ff2a2a; letter-spacing: 2px; font-size: 20px; font-weight: bold; }
+  .keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
+    width: 85%; max-width: 340px;
+  }
+  button {
+    background: #0d1a14; border: 1px solid #00ff66; color: #00ff66;
+    font-family: 'Courier New', monospace; font-size: 26px; padding: 20px 0;
+    border-radius: 8px; cursor: pointer; box-shadow: 0 0 8px rgba(0, 255, 102, 0.15);
+  }
+  button:active { background: #00ff66; color: #0a0f0d; }
+  .btn-clear { border-color: #ff4d4d; color: #ff4d4d; font-size: 18px; }
+  .btn-clear:active { background: #ff4d4d; color: #0a0f0d; }
+  .btn-ok { border-color: #00ccff; color: #00ccff; font-size: 18px; }
+  .btn-ok:active { background: #00ccff; color: #0a0f0d; }
+</style>
+</head>
+<body>
+
+<div id="header">SYSTEM OCHRONY BAZY</div>
+<div id="screen">----</div>
+
+<div class="keypad">
+  <button onclick="press('1')">1</button>
+  <button onclick="press('2')">2</button>
+  <button onclick="press('3')">3</button>
+  <button onclick="press('4')">4</button>
+  <button onclick="press('5')">5</button>
+  <button onclick="press('6')">6</button>
+  <button onclick="press('7')">7</button>
+  <button onclick="press('8')">8</button>
+  <button onclick="press('9')">9</button>
+  <button class="btn-clear" onclick="clearInput()">C</button>
+  <button onclick="press('0')">0</button>
+  <button class="btn-ok" onclick="checkPin()">OK</button>
+</div>
+
+<script>
+  let savedPin = localStorage.getItem('base_pin');
+  let currentInput = '';
+  let locked = false;
+  const screen = document.getElementById('screen');
+  const header = document.getElementById('header');
+
+  if (!savedPin) {
+    setNewPin();
+  }
+
+  function setNewPin() {
+    let newPin = prompt("Ustaw nowy kod PIN do bazy (np. 1234):");
+    if (newPin && newPin.trim() !== "") {
+      savedPin = newPin.trim();
+      localStorage.setItem('base_pin', savedPin);
+      resetScreen();
+    } else if (!savedPin) {
+      savedPin = "1234";
+      localStorage.setItem('base_pin', savedPin);
+    }
+  }
+
+  let pressTimer;
+  header.addEventListener('touchstart', () => { pressTimer = setTimeout(setNewPin, 2500); });
+  header.addEventListener('touchend', () => { clearTimeout(pressTimer); });
+  header.addEventListener('mousedown', () => { pressTimer = setTimeout(setNewPin, 2500); });
+  header.addEventListener('mouseup', () => { clearTimeout(pressTimer); });
+
+  function playBeep(freq, duration) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => osc.stop(), duration);
+    } catch(e) {}
+  }
+
+  function press(num) {
+    if (locked || currentInput.length >= 8) return;
+    playBeep(600, 50);
+    currentInput += num;
+    screen.textContent = '*'.repeat(currentInput.length);
+  }
+
+  function clearInput() {
+    if (locked) return;
+    playBeep(300, 70);
+    resetScreen();
+  }
+
+  function resetScreen() {
+    currentInput = '';
+    locked = false;
+    screen.className = '';
+    screen.textContent = '----';
+  }
+
+  function checkPin() {
+    if (locked || currentInput === '') return;
+    locked = true;
+    if (currentInput === savedPin) {
+      playBeep(900, 200);
+      screen.className = 'granted';
+      screen.textContent = 'DOSTĘP PRZYZNANY';
+    } else {
+      playBeep(200, 300);
+      screen.className = 'denied';
+      screen.textContent = 'ODMOWA DOSTĘPU';
+    }
+    setTimeout(resetScreen, 2500);
+  }
+</script>
+</body>
+</html>
